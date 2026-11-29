@@ -207,7 +207,7 @@ if uploaded:
                 st.warning("시트에 넣을 단어를 1개 이상 선택해 주세요.")
             else:
                 progress = st.progress(0, text="새 구글 시트를 만드는 중...")
-                res = requests.post(
+                raw_res = requests.post(
                     APPS_SCRIPT_URL,
                     json={
                         "action": "create",
@@ -215,8 +215,13 @@ if uploaded:
                         "fileName": st.session_state.file_name,
                     },
                     timeout=60,
-                ).json()
-
+                )
+                try:
+                    res = raw_res.json()
+                except Exception:
+                    st.error(f"Apps Script가 JSON 대신 다른 응답을 보냈습니다 (상태코드: {raw_res.status_code})")
+                    st.code(raw_res.text[:500])
+                    st.stop()
                 if not res.get("ok"):
                     st.error(f"시트 생성 실패: {res.get('error')}")
                     st.stop()
